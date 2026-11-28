@@ -1,11 +1,14 @@
 import { NewPostForm } from "@/components/NewPostForm";
+import { insertLocalPost } from "@/database/postsDatabase";
 import { useRouter } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 
 export default function AddPostScreen() {
     const router = useRouter();
+    const db = useSQLiteContext();
 
     return (
         <SafeAreaView style={styles.screen}>
@@ -19,7 +22,8 @@ export default function AddPostScreen() {
                 </View>
                 <NewPostForm
                     onCancel={() => router.back()}
-                    onSubmit={(post) => {
+                    onSubmit={async (post) => {
+                        await insertLocalPost(db, post);
                         router.back();
                     }}
                 />

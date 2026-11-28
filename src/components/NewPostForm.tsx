@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 type Props = {
-  onSubmit: (post: Post) => void;
+  onSubmit: (post: Post) => void | Promise<void>;
   onCancel: () => void;
 };
 
