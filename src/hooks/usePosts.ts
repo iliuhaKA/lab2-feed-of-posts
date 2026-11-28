@@ -39,7 +39,7 @@ export function usePosts(page: number, pageSize: number) {
         load();
 
         return () => controller.abort();
-    }, [page]);
+    }, [page, pageSize]);
 
     return {posts, total, error, loading};
 }

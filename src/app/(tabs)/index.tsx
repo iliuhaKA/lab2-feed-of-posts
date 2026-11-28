@@ -2,7 +2,7 @@ import { PostCard } from "@/components/PostCard";
 import { usePosts } from "@/hooks/usePosts";
 import { Post } from "@/types/posts";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -14,41 +14,24 @@ export default function PostsScreen(){
   const [searchQuery, setSearchQuery] = useState('');
 
   const { posts, total, loading, error } = usePosts(page, PAGE_SIZE);
-  const [localPosts, setLocalPosts] = useState<Post[]>([]);
-
-  const [visibilPosts, setVisibilPosts] = useState<Post[]>([]);
   
   const router = useRouter();
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
-  
-  useEffect(() => {
-    setVisibilPosts([
-      ...localPosts,
-      ...posts
-      ]);
-  }, [posts, localPosts]);
-
-  useEffect(() => {
+  const visibilPosts = useMemo(() => {
     const q = searchQuery.trim().toLocaleLowerCase();
 
-    const source = [...localPosts, ...posts];
-
     if(!q) {
-      setVisibilPosts(source);
-      return;
-    };
+      return posts;
+    }
 
-    const filteredPosts = source.filter((post) => {
+    return posts.filter((post) => {
       return post.title.toLocaleLowerCase().includes(q) ||
         post.body.toLocaleLowerCase().includes(q)       ||
         post.tags.some((tag) => tag.toLocaleLowerCase().includes(q));
     });
-
-    setVisibilPosts(filteredPosts);
-
-  }, [searchQuery]);
+  }, [posts, searchQuery]);
 
 
   return (
@@ -84,7 +67,7 @@ export default function PostsScreen(){
             </View>
             <Pressable
               style={styles.addButton}
-              onPress={() => router.navigate('/add-post')}
+              onPress={() => router.navigate('/add-post' as any)}
               accessibilityRole="button"
               accessibilityLabel="Добавить пост"
             >
@@ -96,7 +79,7 @@ export default function PostsScreen(){
           <View style={styles.feedMeta}>
             <Text style={styles.feedMetaLabel}>СЕГОДНЯ В ЛЕНТЕ</Text>
             <View style={styles.totalBadge}>
-              <Text style={styles.totalText}>{(total + localPosts.length).toLocaleString()} публикаций</Text>
+              <Text style={styles.totalText}>{total.toLocaleString()} публикаций</Text>
             </View>
           </View>
           <View>

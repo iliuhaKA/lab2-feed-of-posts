@@ -1,5 +1,6 @@
+import { useFavorites } from "@/context/FavoritesContext";
 import { Post } from "@/types/posts";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 type PostCardProps = {
     post: Post;
@@ -9,6 +10,8 @@ const avatarColors = ['#DDF078', '#F5A08A', '#A9D5CB', '#F4CF73'];
 
 export function DetailedPostCard({ post }: PostCardProps) {
     const avatarColor = avatarColors[post.userId % avatarColors.length];
+    const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+    const favorite = isFavorite(post.id);
 
     return (
         <View style={styles.card}>
@@ -38,6 +41,21 @@ export function DetailedPostCard({ post }: PostCardProps) {
                     ))}
                 </View>
             )}
+
+            <Pressable
+                style={[styles.favoriteButton, favorite && styles.favoriteButtonActive]}
+                onPress={() =>
+                    favorite
+                        ? removeFavorite(post.id)
+                        : addFavorite(post)
+                }
+                accessibilityRole="button"
+                accessibilityLabel={favorite ? 'Удалить пост из избранного' : 'Добавить пост в избранное'}
+            >
+                <Text style={[styles.favoriteButtonText, favorite && styles.favoriteButtonTextActive]}>
+                    {favorite ? '✓ В избранном' : '☆ В избранное'}
+                </Text>
+            </Pressable>
 
             <View style={styles.divider} />
             <View style={styles.metrics}>
@@ -145,6 +163,26 @@ const styles = StyleSheet.create({
         color: '#557045',
         fontSize: 11,
         fontWeight: '700',
+    },
+    favoriteButton: {
+        alignItems: 'center',
+        marginTop: 18,
+        paddingVertical: 12,
+        borderWidth: 1,
+        borderColor: '#26382D',
+        borderRadius: 11,
+        backgroundColor: '#FFFFFF',
+    },
+    favoriteButtonActive: {
+        backgroundColor: '#26382D',
+    },
+    favoriteButtonText: {
+        color: '#26382D',
+        fontSize: 13,
+        fontWeight: '800',
+    },
+    favoriteButtonTextActive: {
+        color: '#FFFFFF',
     },
     divider: {
         height: 1,
