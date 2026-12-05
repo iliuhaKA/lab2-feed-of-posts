@@ -1,23 +1,26 @@
 import { Post } from "@/types/posts";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { PostImage } from "./PostImage";
 
 type PostCardProps = {
     post: Post;
+    isLocal?: boolean;
 }
 
 const avatarColors = ['#DDF078', '#F5A08A', '#A9D5CB', '#F4CF73'];
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, isLocal = post.source === 'local' }: PostCardProps) {
     const avatarColor = avatarColors[post.userId % avatarColors.length];
 
     return (
         <Link href={{
             pathname: '/posts/[id]' as any,
-            params: {id: String(post.id)},
+            params: {id: String(post.id), local: isLocal ? '1' : '0'},
         }} asChild>
         <Pressable>
         <View style={styles.card}>
+            {isLocal && <PostImage uri={post.imageUri} />}
             <View style={styles.authorRow}>
                 <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
                     <Text style={styles.avatarText}>{post.userId}</Text>

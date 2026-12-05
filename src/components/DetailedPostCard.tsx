@@ -1,6 +1,7 @@
 import { useFavorites } from "@/context/FavoritesContext";
 import { Post } from "@/types/posts";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { PostImage } from "./PostImage";
 
 type PostCardProps = {
     post: Post;
@@ -15,6 +16,7 @@ export function DetailedPostCard({ post }: PostCardProps) {
 
     return (
         <View style={styles.card}>
+            {post.source === 'local' && <PostImage uri={post.imageUri} />}
             <View style={styles.authorRow}>
                 <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
                     <Text style={styles.avatarText}>{post.userId}</Text>

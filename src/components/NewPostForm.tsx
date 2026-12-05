@@ -1,9 +1,10 @@
 import { Post } from "@/types/posts";
+import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 type Props = {
-  onSubmit: (post: Post) => void | Promise<void>;
+  onSubmit: (post: Post, imageUri: string | null) => void | Promise<void>;
   onCancel: () => void;
 };
 
@@ -11,9 +12,64 @@ export function NewPostForm({ onSubmit, onCancel }: Props) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [tags, setTags] = useState("");
+  const [imageUri, setImageUri] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ title?: string; body?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit() {
+  async function pickImage() {
+    try {
+      let permission = await ImagePicker.getMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      }
+      if (!permission.granted) {
+        Alert.alert('Доступ запрещён', 'Разрешите доступ к медиатеке, чтобы выбрать фото.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.85,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setImageUri(result.assets[0].uri);
+        setFormError(null);
+      }
+    } catch (cause) {
+      console.error('Image library picker failed', cause);
+      setFormError('Не удалось открыть галерею. Попробуйте ещё раз.');
+    }
+  }
+
+  async function takePhoto() {
+    try {
+      let permission = await ImagePicker.getCameraPermissionsAsync();
+      if (!permission.granted) {
+        permission = await ImagePicker.requestCameraPermissionsAsync();
+      }
+      if (!permission.granted) {
+        Alert.alert('Доступ запрещён', 'Разрешите доступ к камере, чтобы сделать фото.');
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.85,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setImageUri(result.assets[0].uri);
+        setFormError(null);
+      }
+    } catch (cause) {
+      console.error('Camera picker failed', cause);
+      setFormError('Не удалось открыть камеру. Попробуйте ещё раз.');
+    }
+  }
+
+  async function handleSubmit() {
+    if (saving) return;
     const newErrors: { title?: string; body?: string } = {};
     if (!title.trim()) newErrors.title = 'Заголовок обязателен';
     if (!body.trim()) newErrors.body = 'Текст обязателен';
@@ -35,14 +91,34 @@ export function NewPostForm({ onSubmit, onCancel }: Props) {
       userId: 1,
     };
 
-    onSubmit(newPost);
-    setTitle("");
-    setBody("");
-    setTags("");
+    setSaving(true);
+    setFormError(null);
+    try {
+      await onSubmit(newPost, imageUri);
+      setTitle("");
+      setBody("");
+      setTags("");
+      setImageUri(null);
+    } catch (cause) {
+      console.error('Local post save failed', cause);
+      setFormError('Не удалось сохранить публикацию. Проверьте хранилище и попробуйте снова.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <View style={styles.form}>
+      <Text style={styles.sectionLabel}>Изображение</Text>
+      <View style={styles.imageActions}>
+        <Pressable style={[styles.button, styles.imageButton]} onPress={() => void pickImage()}>
+          <Text style={styles.imageButtonText}>Выбрать из галереи</Text>
+        </Pressable>
+        <Pressable style={[styles.button, styles.imageButton]} onPress={() => void takePhoto()}>
+          <Text style={styles.imageButtonText}>Сделать фото</Text>
+        </Pressable>
+      </View>
+      {imageUri ? <Image source={{ uri: imageUri }} style={styles.preview} /> : null}
       <TextInput
         placeholder="Заголовок"
         value={title}
@@ -66,12 +142,13 @@ export function NewPostForm({ onSubmit, onCancel }: Props) {
         style={styles.input}
       />
 
+      {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
       <View style={styles.actions}>
-        <Pressable style={[styles.button, styles.cancel]} onPress={onCancel}>
+        <Pressable style={[styles.button, styles.cancel]} onPress={onCancel} disabled={saving}>
           <Text style={styles.cancelText}>Отмена</Text>
         </Pressable>
-        <Pressable style={[styles.button, styles.submit]} onPress={handleSubmit}>
-          <Text style={styles.submitText}>Опубликовать</Text>
+        <Pressable style={[styles.button, styles.submit]} onPress={() => void handleSubmit()} disabled={saving}>
+          <Text style={styles.submitText}>{saving ? 'Сохраняем…' : 'Опубликовать'}</Text>
         </Pressable>
       </View>
     </View>
@@ -95,6 +172,33 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#FAFBF9',
     marginBottom: 10,
+  },
+  sectionLabel: {
+    marginBottom: 8,
+    color: '#405247',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  imageActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  imageButton: {
+    backgroundColor: '#E8EFE3',
+  },
+  imageButtonText: {
+    color: '#405247',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  preview: {
+    width: '100%',
+    height: 190,
+    marginBottom: 12,
+    borderRadius: 10,
+    backgroundColor: '#E8EFE3',
   },
   textarea: {
     paddingTop: 14,

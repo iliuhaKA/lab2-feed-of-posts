@@ -9,6 +9,8 @@ export type Post = {
     };
     views: number;
     userId: number;
+    imageUri?: string | null;
+    source?: 'local';
 };
 
 export type PostsResponse = {

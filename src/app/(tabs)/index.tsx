@@ -1,10 +1,9 @@
 import { PostCard } from "@/components/PostCard";
-import { deleteLocalPost, getLocalPosts } from "@/database/postsDatabase";
+import { useLocalPosts } from "@/context/LocalPostsContext";
 import { usePosts } from "@/hooks/usePosts";
 import { Post } from "@/types/posts";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -14,30 +13,13 @@ export default function PostsScreen(){
 
   const [page, setPage] = useState<number>(1);
   const [searchQuery, setSearchQuery] = useState('');
-  const [localPosts, setLocalPosts] = useState<Post[]>([]);
-  const db = useSQLiteContext();
+  const { posts: localPosts, deletePost, error: localError } = useLocalPosts();
 
   const { posts, total, loading, error } = usePosts(page, PAGE_SIZE);
   
   const router = useRouter();
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
-
-  const loadLocalPosts = useCallback(async () => {
-    const rows = await getLocalPosts(db);
-    setLocalPosts(rows);
-  }, [db]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadLocalPosts();
-    }, [loadLocalPosts])
-  );
-
-  async function handleDeleteLocalPost(postId: number) {
-    await deleteLocalPost(db, postId);
-    await loadLocalPosts();
-  }
 
   const visibilPosts = useMemo(() => {
     const q = searchQuery.trim().toLocaleLowerCase();
@@ -76,13 +58,13 @@ export default function PostsScreen(){
       data={visibilPosts}
       renderItem={({item}) => (
         <View style={styles.postItem}>
-          <PostCard post={item}/>
-          {localPosts.some((post) => post.id === item.id) && (
+          <PostCard post={item} isLocal={item.source === 'local'} />
+          {item.source === 'local' && (
             <Pressable
               style={styles.deleteButton}
-              onPress={() => void handleDeleteLocalPost(item.id)}
+              onPress={() => void deletePost(item.id)}
               accessibilityRole="button"
-              accessibilityLabel={`Удалить публикацию ${item.title}`}
+              accessibilityLabel={`Удалить локальную публикацию ${item.title}`}
             >
               <Text style={styles.deleteButtonText}>Удалить локальную публикацию</Text>
             </Pressable>
@@ -93,6 +75,7 @@ export default function PostsScreen(){
       contentContainerStyle={styles.list}
       ListHeaderComponent={
         <View style={styles.header}>
+          {localError ? <Text style={styles.localError}>{localError}</Text> : null}
           <View style={styles.headerTop}>
             <View style={styles.brandMark}><View style={styles.brandMarkInner} /></View>
             <Text style={styles.brand}>ДОБРОЕ МЕСТО</Text>
@@ -197,6 +180,11 @@ const styles = StyleSheet.create({
     color: '#A34F3D',
     fontSize: 12,
     fontWeight: '800',
+  },
+  localError: {
+    marginBottom: 12,
+    color: '#A34F3D',
+    fontSize: 13,
   },
   loading: {
     flex: 1,

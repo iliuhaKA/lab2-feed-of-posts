@@ -1,17 +1,38 @@
 import { DetailedPostCard } from "@/components/DetailedPostCard";
+import { useLocalPosts } from "@/context/LocalPostsContext";
 import { usePost } from "@/hooks/usePost";
+import { Post } from "@/types/posts";
 import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 
 export default function DetailedPostScreen() {
+    const { id, local } = useLocalSearchParams<{id: string; local?: string}>();
 
-    const { id } = useLocalSearchParams<{id: string}>();
+    if (local === '1') {
+        return <LocalPostDetails postId={id} />;
+    }
 
-    const { post, loading, error } = usePost(id);
+    return <RemotePostDetails postId={id} />;
+}
 
+function LocalPostDetails({ postId }: { postId: string }) {
+    const { posts, loading, error } = useLocalPosts();
+    const post = posts.find((item) => item.id === Number(postId));
+    return <PostDetails post={post ?? null} loading={loading} error={error} />;
+}
 
+function RemotePostDetails({ postId }: { postId: string }) {
+    const { post, loading, error } = usePost(postId);
+    return <PostDetails post={post} loading={loading} error={error} />;
+}
+
+function PostDetails({ post, loading, error }: {
+    post: Post | null;
+    loading: boolean;
+    error: string | null;
+}) {
     return (
         <SafeAreaView style={styles.screen}>
             {loading && (

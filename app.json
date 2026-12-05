@@ -41,6 +41,14 @@
           "imageWidth": 76
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Приложению нужен доступ к фотографиям для добавления изображения публикации.",
+          "cameraPermission": "Приложению нужен доступ к камере для создания фото публикации.",
+          "microphonePermission": false
+        }
+      ],
       "expo-sqlite"
     ],
     "experiments": {
